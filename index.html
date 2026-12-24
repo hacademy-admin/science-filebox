@@ -59,6 +59,13 @@ main{max-width:1100px;margin:auto;padding:4px max(4vw,16px) 60px}
 #pages{flex:1;overflow:auto;padding:12px 8px 40px}
 #pages canvas,#pages .ph{display:block;margin:0 auto 12px;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.2);max-width:100%}
 .vmsg{text-align:center;color:var(--mute);padding:30px}
+.pts{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;max-width:340px}
+.pt{display:inline-flex;align-items:stretch;border:1px solid var(--line,#ddd);border-radius:9px;overflow:hidden;background:var(--card)}
+.pt button{border:0;background:none;padding:7px 11px;font:500 13.5px/1 "Noto Sans KR",sans-serif;color:var(--ink);cursor:pointer;white-space:nowrap}
+.pt a{display:flex;align-items:center;padding:0 9px;border-left:1px solid var(--line,#ddd);color:var(--mute)}
+.pt.m button{color:var(--navy,#182F67);font-weight:700}.pt.a{background:var(--hov)}
+.pt button:hover,.pt a:hover{background:var(--hl)}
+@media(max-width:600px){.row.set{grid-template-columns:30px minmax(0,1fr)}.row.set .pts{grid-column:2;max-width:none;justify-content:flex-start}}
 .foot{max-width:1100px;margin:auto;padding:0 max(4vw,16px) 40px;font-size:12px;color:var(--mute)}
 @media(max-width:600px){.row{padding:10px 8px;gap:10px}}
 </style>
@@ -70,7 +77,7 @@ main{max-width:1100px;margin:auto;padding:4px max(4vw,16px) 60px}
   <p class="nolink">외부 유출 금지 · 학원 선생님만 보세요</p>
   <p class="sub" id="sub">과학 교재 최신판 PDF</p>
   <div class="search"><input id="q" type="search" placeholder="이름·시험지 번호로 찾기 (예: 워크북2 3권, S210002, 물리 N차, 통과 누적)" autocomplete="off" aria-label="파일 찾기"></div>
-  <div class="opts"><label><input type="checkbox" id="optAns" checked> 정답·해설 파일 보기</label></div>
+  <div class="opts"><label><input type="checkbox" id="optAns" checked> 정답·해설 버튼 보기</label></div>
 </header>
 <main id="main"><div class="state">파일 목록을 불러오는 중…</div></main>
 <p class="foot" id="foot"></p>
@@ -105,6 +112,26 @@ function row(f,q,showPath){
   const where=showPath?`<span>${esc(f.parts.slice(0,-1).map(dirName).join(' › '))}</span>`:'';
   return `<div class="row"><span class="ic" style="--c:${f.c}">PDF</span><button data-open="${esc(f.rel)}"><div class="nm">${hl(f.base,q)}</div><div class="meta">${tags}${where}<span>${fmtSize(f.size)}</span></div></button><a class="dl" href="${esc(url(f))}" download="${esc(f.name)}" aria-label="내려받기" title="내려받기"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 4v11m-5-5 5 5 5-5M5 20h14"/></svg></a></div>`;
 }
+const ANSRE=/_?(정답과채점기준|정답과풀이|정답해설|정답별책|교사용_정답|교사용|선생님용|정답|해설)/g;
+function gkey(f){return f.parts.slice(0,-1).join('/')+'|'+f.base.replace(ANSRE,'').replace(/_?(본책|학생용|시험지)/g,'').replace(/_\d+(쪽|면)/g,'').replace(/_+/g,'_').replace(/^_|_$/g,'')}
+function groups(files){const m=new Map();for(const f of files){const k=gkey(f);if(!m.has(k))m.set(k,[]);m.get(k).push(f)}
+  const VER=/_(v\d+(?:\.\d+)?|첫판|개정판)$/;const ks=[...m.keys()];
+  for(const k of ks){const g=m.get(k);if(!g||g.some(f=>!f.ans))continue;const [d,b]=k.split('|'),v=(b.match(VER)||[''])[0],stem=b.replace(VER,'');
+    const c=ks.filter(k2=>k2!==k&&m.has(k2)&&k2.startsWith(d+'|')&&m.get(k2).every(f=>!f.ans)&&k2.slice(d.length+1).startsWith(stem+'_')&&k2.endsWith(v));
+    if(c.length===1){m.get(c[0]).push(...g);m.delete(k)}}
+  return [...m.values()].map(g=>{g.sort((a,b)=>a.ans-b.ans||a.name.localeCompare(b.name,'ko'));const main=g.filter(f=>!f.ans),ans=g.filter(f=>f.ans);return {main,ans,head:main[0]||ans[0]}})}
+const DL='<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 4v11m-5-5 5 5 5-5M5 20h14"/></svg>';
+function part(f,label,cls){return `<span class="pt ${cls}"><button data-open="${esc(f.rel)}" title="${esc(f.name)} 보기">${label}</button><a href="${esc(url(f))}" download="${esc(f.name)}" aria-label="${label} 내려받기" title="${label} 내려받기">${DL}</a></span>`}
+function setRow(g,q,showPath){
+  const f=g.head,showAns=$('optAns').checked,code=g.main.concat(g.ans).find(x=>x.code)?.code,desc=g.main.concat(g.ans).find(x=>x.code)?.desc;
+  const fresh=g.main.concat(g.ans).some(x=>x.fresh),size=g.main.concat(g.ans).reduce((a,x)=>a+x.size,0);
+  const tags=(code?`<span class="tag code" title="${esc(desc||'')}">${esc(code)}</span>`:'')+(fresh?'<span class="tag new">새 파일</span>':'');
+  const where=showPath?`<span>${esc(f.parts.slice(0,-1).map(dirName).join(' › '))}</span>`:'';
+  const nm=g.main.length?g.main[0].base:f.base;
+  let parts=g.main.map((x,i)=>part(x,g.main.length>1?(/교사용/.test(x.name)?'교사용':/학생용/.test(x.name)?'학생용':'본편 '+(i+1)):'본편','m')).join('');
+  if(showAns)parts+=g.ans.map((x,i)=>part(x,g.ans.length>1?'정답·해설 '+(i+1):'정답·해설','a')).join('');
+  return `<div class="row set"><span class="ic" style="--c:${f.c}">PDF</span><button class="nmb" data-open="${esc(f.rel)}"><div class="nm">${hl(nm,q)}</div><div class="meta">${tags}${where}<span>${fmtSize(size)}</span></div></button><div class="pts">${parts}</div></div>`;
+}
 function visible(){const ans=$('optAns').checked;return all.filter(f=>ans||!f.ans)}
 function render(){
   const raw=$('q').value.trim(),q=raw.toLowerCase().split(/\s+/).filter(Boolean),list=visible();
@@ -113,7 +140,8 @@ function render(){
     const sn=/^s\d{1,6}$/i.test(raw.replace(/\s/g,''));
     if(sn){const p=raw.replace(/\s/g,'').toUpperCase();hits=list.filter(f=>f.code&&f.code.startsWith(p))}
     hits.sort((a,b)=>(a.code&&b.code?a.code.localeCompare(b.code)||a.ans-b.ans:0)||a.rel.localeCompare(b.rel,'ko',{numeric:true}));
-    $('main').innerHTML=`<div class="crumb"><button data-go="">← 폴더로</button><b>찾은 파일 ${hits.length}개</b></div>`+(hits.length?`<div class="list">${hits.slice(0,300).map(f=>row(f,sn?[]:q,true)).join('')}</div>`:'<div class="state">찾는 파일이 없어요. 검색어를 줄여 보세요.</div>');
+    const ks=new Set(hits.map(gkey)),gs=groups(list.filter(f=>ks.has(gkey(f))));const ord=[...ks];gs.sort((a,b)=>ord.indexOf(gkey(a.head))-ord.indexOf(gkey(b.head)));
+    $('main').innerHTML=`<div class="crumb"><button data-go="">← 폴더로</button><b>찾은 교재 ${gs.length}개</b></div>`+(gs.length?`<div class="list">${gs.slice(0,300).map(g=>setRow(g,sn?[]:q,true)).join('')}</div>`:'<div class="state">찾는 파일이 없어요. 검색어를 줄여 보세요.</div>');
     return;
   }
   const depth=path.length,inside=list.filter(f=>path.every((p,i)=>f.parts[i]===p));
@@ -123,7 +151,7 @@ function render(){
   const bk=f=>f.name.replace(/_?(정답해설|정답과풀이|정답|해설|교사용|학생용)/g,'');files.sort((a,b)=>bk(a).localeCompare(bk(b),'ko',{numeric:true})||a.ans-b.ans||a.name.localeCompare(b.name,'ko'));
   const c=path.length?(SUBJ[path[0].slice(0,2)]||['','#888'])[1]:null;
   let h=`<div class="crumb"><button data-go="">전체</button>`+path.map((p,i)=>`<span>›</span>`+(i===depth-1?`<b>${esc(dirName(p,i))}</b>`:`<button data-go="${esc(path.slice(0,i+1).join('/'))}">${esc(dirName(p,i))}</button>`)).join('')+'</div>';
-  h+='<div class="list">'+ds.map(d=>{const col=depth===0?(SUBJ[d.slice(0,2)]||['','#888'])[1]:c;return `<div class="row"><span class="fold" style="--c:${col}"></span><button data-go="${esc([...path,d].join('/'))}"><div class="nm">${esc(dirName(d,depth))}</div><div class="meta"><span>파일 ${dirs.get(d)}개</span></div></button><span class="cnt">›</span></div>`}).join('')+files.map(f=>row(f,[],false)).join('')+'</div>';
+  h+='<div class="list">'+ds.map(d=>{const col=depth===0?(SUBJ[d.slice(0,2)]||['','#888'])[1]:c;return `<div class="row"><span class="fold" style="--c:${col}"></span><button data-go="${esc([...path,d].join('/'))}"><div class="nm">${esc(dirName(d,depth))}</div><div class="meta"><span>파일 ${dirs.get(d)}개</span></div></button><span class="cnt">›</span></div>`}).join('')+groups(files).map(g=>setRow(g,[],false)).join('')+'</div>';
   if(!ds.length&&!files.length)h='<div class="state">이 폴더에는 보이는 파일이 없어요.</div>';
   $('main').innerHTML=h;
 }
