@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>교재 파일함</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#1f6f6a">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&family=Noto+Serif+KR:wght@700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fbfaf7,#15161a);--card:light-dark(#fff,#1d1f24);--ink:light-dark(#1c1d21,#ecebe6);--mute:light-dark(#6b6a66,#a19f99);--line:light-dark(#e6e3dc,#2e3037);--acc:light-dark(#1f6f6a,#6cc7bd);--hl:light-dark(#fff4c9,#4a3f12);--hov:light-dark(#f4f2ec,#24262c);--navy:light-dark(#182f67,#9fb4ec)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
+header{padding:clamp(20px,4vw,36px) max(4vw,16px) 8px;max-width:1100px;margin:auto}
+h1{font:700 clamp(28px,5vw,40px)/1.1 "Noto Serif KR",serif;margin:0 0 4px}
+.sub{color:var(--mute);font-size:14px;margin:0 0 14px}
+.search input{width:100%;font-size:17px;padding:13px 16px;border:1.5px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink)}
+.search input:focus{outline:2px solid var(--acc);border-color:transparent}
+button{font:inherit;cursor:pointer;color:inherit}
+.btn{min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:10px;background:var(--card)}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.opts{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;font-size:14px;color:var(--mute);padding:8px 0 0}
+.opts label{display:flex;gap:6px;align-items:center;min-height:36px;cursor:pointer}
+.opts input{width:18px;height:18px;accent-color:var(--acc)}
+main{max-width:1100px;margin:auto;padding:4px max(4vw,16px) 60px}
+.crumb{display:flex;flex-wrap:wrap;gap:2px;align-items:center;font-size:15px;padding:10px 0}
+.crumb button{border:0;background:none;padding:6px 8px;border-radius:8px;min-height:40px;color:var(--acc);font-weight:500}
+.crumb button:hover{background:var(--hov)}
+.crumb span{color:var(--mute)}
+.crumb b{padding:6px 8px;font-weight:700}
+.list{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.row{display:grid;grid-template-columns:30px minmax(0,1fr) auto;gap:12px;align-items:center;padding:10px 12px;border-top:1px solid var(--line);min-height:54px}
+.row:first-child{border-top:0}
+.row:hover{background:var(--hov)}
+.row>button{all:unset;cursor:pointer;display:block}
+.row>button:focus-visible{outline:2px solid var(--acc)}
+.fold{width:30px;height:24px;position:relative;border-radius:3px 3px 4px 4px;background:var(--c,#c9a64a)}
+.fold::before{content:"";position:absolute;left:0;top:-4px;width:13px;height:6px;border-radius:3px 3px 0 0;background:var(--c,#c9a64a)}
+.ic{width:24px;height:30px;margin-left:3px;border-radius:3px;display:grid;place-items:center;font-size:9px;font-weight:700;color:#fff;background:var(--c,#888)}
+.nm{font-size:15px;overflow-wrap:anywhere;line-height:1.4}
+.nm mark{background:var(--hl);color:inherit;border-radius:2px}
+.meta{font-size:12px;color:var(--mute);margin-top:2px;display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center}
+.tag{font-size:11px;padding:1px 7px;border-radius:999px;border:1px solid currentColor;white-space:nowrap}
+.tag.code{color:var(--navy);font-weight:700}.tag.ans{color:var(--mute)}.tag.new{color:#b3361f}
+.cnt{font-size:13px;color:var(--mute)}
+.dl{width:44px;height:44px;border-radius:10px;border:1px solid var(--line);display:grid;place-items:center;color:var(--ink)}
+.state{padding:40px 0;color:var(--mute);text-align:center}
+.hd{font-size:14px;color:var(--mute);margin:18px 0 6px}
+#viewer{position:fixed;inset:0;background:light-dark(#e9e7e1,#0e0f12);display:none;flex-direction:column;z-index:10}
+#viewer.on{display:flex}
+.vbar{display:flex;gap:8px;align-items:center;padding:8px max(2vw,10px);background:var(--card);border-bottom:1px solid var(--line)}
+.vbar .t{flex:1;font-size:14px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#pages{flex:1;overflow:auto;padding:12px 8px 40px}
+#pages canvas,#pages .ph{display:block;margin:0 auto 12px;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.2);max-width:100%}
+.vmsg{text-align:center;color:var(--mute);padding:30px}
+.foot{max-width:1100px;margin:auto;padding:0 max(4vw,16px) 40px;font-size:12px;color:var(--mute)}
+@media(max-width:600px){.row{padding:10px 8px;gap:10px}}
+</style>
+</head>
+<body>
+<header>
+  <h1>교재 파일함</h1>
+  <p class="sub" id="sub">과학 교재 최신판 PDF</p>
+  <div class="search"><input id="q" type="search" placeholder="이름·시험지 번호로 찾기 (예: 워크북2 3권, S210002, 물리 N차, 통과 누적)" autocomplete="off" aria-label="파일 찾기"></div>
+  <div class="opts"><label><input type="checkbox" id="optAns" checked> 정답·해설 파일 보기</label></div>
+</header>
+<main id="main"><div class="state">파일 목록을 불러오는 중…</div></main>
+<p class="foot" id="foot"></p>
+<div id="viewer" role="dialog" aria-modal="true" aria-label="파일 보기">
+  <div class="vbar"><button class="btn" id="vclose">← 닫기</button><div class="t" id="vtitle"></div><a class="btn" id="vdl" style="display:grid;place-items:center;text-decoration:none;color:var(--ink)">내려받기</a></div>
+  <div id="pages"></div>
+</div>
+<script>
+{
+const SUBJ={'00':['공통','#6b6a66'],'01':['중등 물리','#1f8a84'],'02':['중등 화학','#2f3f8f'],'03':['중등 생명·지구','#6f8f68'],'10':['통합과학','#7a4fa0'],'11':['수능 통합과학','#9a5a8a'],'12':['송원학원 특강','#8a6a3a'],'20':['물리학','#1f8a84'],'21':['역학과 에너지','#17766f'],'22':['전자기와 양자','#2a9c90'],'30':['화학','#2f3f8f'],'31':['물질과 에너지','#3d4fa8'],'32':['화학 반응의 세계','#25327a'],'40':['생명과학','#6f8f68'],'41':['세포와 물질대사','#5f7f58'],'42':['생물의 유전','#7d9c74'],'50':['지구과학','#a8802e'],'51':['지구시스템과학','#9a7224'],'52':['행성우주과학','#b8903a']};
+const KIND={'H_개념서':'개념서','W_워크북':'워크북','A_주간지':'주간지','N_N차테스트':'N차테스트 · 누적테스트','M_N차모의고사':'N차 모의고사','G_내신대비':'내신대비','부록_문제지':'문제지','부록_미니암기노트':'미니암기노트','문제해부':'문제해부','테스트지':'테스트지'};
+const KORDER=['개념서','워크북','주간지','N차테스트 · 누적테스트','N차 모의고사','내신대비','문제지','문제해부','미니암기노트','테스트지'];
+const ALIAS={'00':'공통 진단','01':'중등물리 중물 중2 중1','02':'중등화학 중화','03':'중등생지 중생 중지 생명 지구','10':'통합과학 통과 고1','11':'수능통합 수능','20':'물리학 고2물리','21':'역학과에너지 역에 역학','22':'전자기와양자 전양','30':'화학 고2화학','31':'물질과에너지 물에','32':'화학반응의세계 화반','40':'생명과학 생과','41':'세포와물질대사 세물','42':'생물의유전 생유','50':'지구과학 지과','51':'지구시스템과학 지시','52':'행성우주과학 행우'};
+const TKIND={'N차':'n차 엔차','누적':'누적','매주':'매주','내신대비':'내신 시험대비','문제해부':'해부','진단':'진단 입반'};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const url=f=>f.f.split('/').map(encodeURIComponent).join('/');
+const dirName=(seg,i)=>i===0?((SUBJ[seg.slice(0,2)]||[seg.replace(/^\d+_/,'')])[0]):(KIND[seg]||seg.replace(/^[A-Z]_/,'').replace(/_/g,' '));
+let all=[],path=[];
+const store={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+$('optAns').checked=store.get('gfb-ans',true)!==false;
+function fmtSize(b){return b>1048576?(b/1048576).toFixed(1)+'MB':Math.max(1,Math.round(b/1024))+'KB'}
+function hl(t,q){let s=esc(t);for(const w of q){if(!w)continue;s=s.replace(new RegExp(esc(w).replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),'gi'),m=>'<mark>'+m+'</mark>')}return s}
+function prep(files){
+  const now=Date.now();
+  return files.map(e=>{const parts=e.rel.split('/'),name=parts.at(-1),sk=parts[0].slice(0,2);
+    const hay=[e.rel.replace(/_/g,' '),parts.map(dirName).join(' '),e.code||'',e.desc||'',e.kind||'',ALIAS[sk]||'',TKIND[e.kind]||''].join(' ').toLowerCase();
+    return {...e,parts,name,base:name.replace(/\.pdf$/i,''),sk,c:(SUBJ[sk]||['','#888'])[1],ans:/정답|해설|교사용|선생님용/.test(name),fresh:e.at&&now-new Date(e.at)<7*864e5,hay,hay2:hay.replace(/\s/g,'')}});
+}
+function row(f,q,showPath){
+  const tags=(f.code?`<span class="tag code" title="${esc(f.desc||'')}">${esc(f.code)}</span>`:'')+(f.ans?'<span class="tag ans">정답·해설</span>':'')+(f.fresh?'<span class="tag new">새 파일</span>':'');
+  const where=showPath?`<span>${esc(f.parts.slice(0,-1).map(dirName).join(' › '))}</span>`:'';
+  return `<div class="row"><span class="ic" style="--c:${f.c}">PDF</span><button data-open="${esc(f.rel)}"><div class="nm">${hl(f.base,q)}</div><div class="meta">${tags}${where}<span>${fmtSize(f.size)}</span></div></button><a class="dl" href="${esc(url(f))}" download="${esc(f.name)}" aria-label="내려받기" title="내려받기"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 4v11m-5-5 5 5 5-5M5 20h14"/></svg></a></div>`;
+}
+function visible(){const ans=$('optAns').checked;return all.filter(f=>ans||!f.ans)}
+function render(){
+  const raw=$('q').value.trim(),q=raw.toLowerCase().split(/\s+/).filter(Boolean),list=visible();
+  if(q.length){
+    let hits=list.filter(f=>q.every(w=>f.hay.includes(w)||f.hay2.includes(w)));
+    const sn=/^s\d{1,6}$/i.test(raw.replace(/\s/g,''));
+    if(sn){const p=raw.replace(/\s/g,'').toUpperCase();hits=list.filter(f=>f.code&&f.code.startsWith(p))}
+    hits.sort((a,b)=>(a.code&&b.code?a.code.localeCompare(b.code)||a.ans-b.ans:0)||a.rel.localeCompare(b.rel,'ko',{numeric:true}));
+    $('main').innerHTML=`<div class="crumb"><button data-go="">← 폴더로</button><b>찾은 파일 ${hits.length}개</b></div>`+(hits.length?`<div class="list">${hits.slice(0,300).map(f=>row(f,sn?[]:q,true)).join('')}</div>`:'<div class="state">찾는 파일이 없어요. 검색어를 줄여 보세요.</div>');
+    return;
+  }
+  const depth=path.length,inside=list.filter(f=>path.every((p,i)=>f.parts[i]===p));
+  const dirs=new Map(),files=[];
+  for(const f of inside){if(f.parts.length-1>depth){const d=f.parts[depth];dirs.set(d,(dirs.get(d)||0)+1)}else files.push(f)}
+  const ds=[...dirs.keys()].sort((a,b)=>depth===1?((KORDER.indexOf(KIND[a]||a)+99)%99-(KORDER.indexOf(KIND[b]||b)+99)%99)||a.localeCompare(b,'ko'):a.localeCompare(b,'ko',{numeric:true}));
+  const bk=f=>f.name.replace(/_?(정답해설|정답과풀이|정답|해설|교사용|학생용)/g,'');files.sort((a,b)=>bk(a).localeCompare(bk(b),'ko',{numeric:true})||a.ans-b.ans||a.name.localeCompare(b.name,'ko'));
+  const c=path.length?(SUBJ[path[0].slice(0,2)]||['','#888'])[1]:null;
+  let h=`<div class="crumb"><button data-go="">전체</button>`+path.map((p,i)=>`<span>›</span>`+(i===depth-1?`<b>${esc(dirName(p,i))}</b>`:`<button data-go="${esc(path.slice(0,i+1).join('/'))}">${esc(dirName(p,i))}</button>`)).join('')+'</div>';
+  h+='<div class="list">'+ds.map(d=>{const col=depth===0?(SUBJ[d.slice(0,2)]||['','#888'])[1]:c;return `<div class="row"><span class="fold" style="--c:${col}"></span><button data-go="${esc([...path,d].join('/'))}"><div class="nm">${esc(dirName(d,depth))}</div><div class="meta"><span>파일 ${dirs.get(d)}개</span></div></button><span class="cnt">›</span></div>`}).join('')+files.map(f=>row(f,[],false)).join('')+'</div>';
+  if(!ds.length&&!files.length)h='<div class="state">이 폴더에는 보이는 파일이 없어요.</div>';
+  $('main').innerHTML=h;
+}
+function go(p,push=true){path=p?p.split('/'):[];if(push)history.pushState({p:path.join('/')},'');$('q').value='';render();scrollTo(0,0)}
+async function load(){
+  try{const r=await fetch('files.json',{cache:'no-cache'});if(!r.ok)throw 0;const j=await r.json();all=prep(j.files);
+    $('sub').textContent=`과학 교재 최신판 PDF ${all.length}개 · 폴더를 눌러 들어가거나 위에서 찾아요.`;
+    $('foot').textContent=`목록 갱신 ${new Date(j.built).toLocaleDateString('ko-KR',{year:'numeric',month:'long',day:'numeric'})} · 에이치학원 자체 교재입니다. 무단 복제·배포를 금합니다.`;
+    history.replaceState({p:''},'');render();
+  }catch(e){$('main').innerHTML='<div class="state">목록을 불러오지 못했어요. 인터넷 연결을 확인하고 다시 열어 주세요.</div>'}
+}
+let pdfLib=null,curDoc=null,cur='',io=null;
+function loadPdfJs(){if(pdfLib)return Promise.resolve(pdfLib);return new Promise((ok,no)=>{const s=document.createElement('script');s.src='lib/pdf.min.js';s.onload=()=>{pdfLib=window.pdfjsLib;pdfLib.GlobalWorkerOptions.workerSrc='lib/pdf.worker.min.js';ok(pdfLib)};s.onerror=no;document.head.appendChild(s)})}
+async function fetchPdf(f){
+  const r=await fetch(url(f));if(!r.ok)throw 0;const total=+r.headers.get('content-length')||f.size;
+  if(!r.body)return new Uint8Array(await r.arrayBuffer());
+  const rd=r.body.getReader(),chunks=[];let got=0;
+  for(;;){const {done,value}=await rd.read();if(done)break;chunks.push(value);got+=value.length;if(cur===f.rel)$('pages').innerHTML=`<div class="vmsg">불러오는 중… ${fmtSize(got)} / ${fmtSize(total)}</div>`}
+  const buf=new Uint8Array(got);let o=0;for(const c of chunks){buf.set(c,o);o+=c.length}return buf;
+}
+async function openFile(rel){
+  const f=all.find(x=>x.rel===rel);if(!f)return;cur=rel;history.pushState({p:path.join('/'),v:1},'');
+  $('vtitle').textContent=f.base;$('vdl').href=url(f);$('vdl').download=f.name;
+  $('viewer').classList.add('on');document.body.style.overflow='hidden';$('pages').innerHTML='<div class="vmsg">불러오는 중…</div>';$('vclose').focus();
+  try{const [bytes,lib]=await Promise.all([fetchPdf(f),loadPdfJs()]);if(cur!==rel)return;
+    const doc=await lib.getDocument({data:bytes,cMapUrl:'lib/cmaps/',cMapPacked:true}).promise;if(cur!==rel){doc.destroy();return}
+    curDoc=doc;$('pages').innerHTML='';const W=Math.min($('pages').clientWidth-16,900),dpr=Math.min(window.devicePixelRatio||1,2);
+    const vp1=(await doc.getPage(1)).getViewport({scale:1}),ratio=vp1.height/vp1.width;io&&io.disconnect();
+    io=new IntersectionObserver(es=>{for(const e of es)if(e.isIntersecting){io.unobserve(e.target);draw(doc,+e.target.dataset.n,e.target,W,dpr)}},{root:$('pages'),rootMargin:'800px 0px'});
+    for(let n=1;n<=doc.numPages;n++){const ph=document.createElement('div');ph.className='ph';ph.dataset.n=n;ph.style.width=W+'px';ph.style.aspectRatio=(1/ratio).toFixed(4);$('pages').appendChild(ph);io.observe(ph)}
+    $('vtitle').textContent=f.base+' · '+doc.numPages+'쪽';
+  }catch(e){if(cur===rel)$('pages').innerHTML='<div class="vmsg">여기서 열지 못했어요. 위의 "내려받기"로 받아서 열어 주세요.</div>'}
+}
+async function draw(doc,n,ph,W,dpr){try{const pg=await doc.getPage(n);const vp0=pg.getViewport({scale:1});const vp=pg.getViewport({scale:W/vp0.width*dpr});const c=document.createElement('canvas');c.width=vp.width;c.height=vp.height;c.style.width=W+'px';await pg.render({canvasContext:c.getContext('2d'),viewport:vp}).promise;if(curDoc===doc)ph.replaceWith(c)}catch(e){}}
+function closeV(){$('viewer').classList.remove('on');document.body.style.overflow='';cur='';io&&io.disconnect();if(curDoc){curDoc.destroy();curDoc=null}$('pages').innerHTML=''}
+window.addEventListener('popstate',e=>{if($('viewer').classList.contains('on')){closeV();return}const p=(e.state&&e.state.p)||'';path=p?p.split('/'):[];render()});
+document.addEventListener('click',e=>{const o=e.target.closest('[data-open]'),g=e.target.closest('[data-go]');if(o){openFile(o.dataset.open);return}if(g)go(g.dataset.go)});
+$('vclose').onclick=()=>history.back();
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('viewer').classList.contains('on'))history.back()});
+let tm;$('q').addEventListener('input',()=>{clearTimeout(tm);tm=setTimeout(render,120)});
+$('optAns').addEventListener('change',()=>{store.set('gfb-ans',$('optAns').checked);render()});
+load();
+}
+</script>
+</body>
+</html>
