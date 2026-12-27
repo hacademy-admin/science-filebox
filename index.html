@@ -80,6 +80,10 @@ main{padding-bottom:60px}
 .seg button{border:0;background:var(--card);min-height:40px;padding:0 13px;font-size:14px;font-weight:500;white-space:nowrap}
 .seg button+button{border-left:1.5px solid var(--navyb)}
 .seg button.a{background:var(--soft)}
+.seg .dlb{display:grid;place-items:center;min-width:40px;min-height:40px;border:0;border-left:1px solid var(--line);background:var(--card);color:var(--navy);text-decoration:none}
+.seg .dlb.a{background:var(--soft)}
+.seg .dlb+button,.seg .dlb+a{border-left:1.5px solid var(--navyb)}
+.seg .dlb:hover{background:var(--hl)}
 .seg button.on{background:var(--navyb);color:#fff}
 @media(max-width:520px){.set{grid-template-columns:56px minmax(0,1fr);gap:12px}.cov{width:56px;height:79px}.set .seg{grid-column:2;justify-self:start}}
 .state{padding:40px 0;color:var(--mute);text-align:center}
@@ -144,7 +148,7 @@ main{padding-bottom:60px}
   <div class="vb">
     <button class="ic" id="vback" aria-label="뒤로">←</button>
     <div class="t"><b id="vt"></b><small id="vs"></small></div>
-    <button class="pr" id="vprint">인쇄</button>
+    <div style="display:flex;gap:8px"><a class="btn" id="vdl" role="button" style="display:grid;place-items:center;text-decoration:none;color:var(--ink);font-weight:500">내려받기</a><button class="pr" id="vprint">인쇄</button></div>
     <div class="vrow"><div class="seg" id="vseg"></div><div class="zm"><button class="ic" id="zo" aria-label="작게">−</button><button class="ic" id="zi" aria-label="크게">+</button></div></div>
   </div>
   <div id="pages"></div>
@@ -245,7 +249,10 @@ function row(s,q,where){
   const meta=[pages(s),s.ver,where?(SUBJ[s.sk]||'')+' › '+s.kind:'',s.sub].filter(Boolean).map(x=>`<span>${esc(x)}</span>`).join('');
   return `<div class="set"><button class="cov" data-pv="${esc(s.head.rel)}" aria-label="${esc(s.name)} 미리보기"><img data-cv="${esc(s.head.rel)}" alt="" loading="lazy"></button>
   <button class="tt" data-pv="${esc(s.head.rel)}"><div class="nm">${hl(s.name,q)}</div><div class="meta">${meta}${tags}</div></button>
-  <div class="seg">${s.main.length?`<button data-v="${esc(s.main[0].rel)}">본교재</button>`:''}${s.ans.length?`<button class="a" data-v="${esc(s.ans[0].rel)}">정답해설</button>`:''}</div></div>`}
+  <div class="seg">${s.main.length?`<button data-v="${esc(s.main[0].rel)}">본교재</button>${dlb(s.main[0],'본교재')}`:''}${s.ans.length?`<button class="a" data-v="${esc(s.ans[0].rel)}">정답해설</button>${dlb(s.ans[0],'정답해설','a')}`:''}</div></div>`}
+const DLI='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M12 4v11m-5-5 5 5 5-5M5 20h14"/></svg>';
+const furl=f=>f.f?f.f.split('/').map(encodeURIComponent).join('/'):'';
+const dlb=(f,lab,cls='')=>MODE==='gh'?`<a class="dlb ${cls}" href="${esc(furl(f))}" download="${esc(f.name)}" aria-label="${lab} 내려받기" title="${lab} 내려받기">${DLI}</a>`:`<button class="dlb ${cls}" data-dl="${esc(f.rel)}" aria-label="${lab} 내려받기" title="${lab} 내려받기">${DLI}</button>`;
 function visibleSets(){const old=MODE==='art'&&$('optOld').checked;return sets.filter(s=>old||!s.old)}
 const korder=(a,b)=>((KORDER.indexOf(a)+99)%99-(KORDER.indexOf(b)+99)%99)||a.localeCompare(b,'ko');
 /* 큰 묶음: 중등 · 고1 · 고2 · 수능 · 공통(레벨·진단·테스트지) */
@@ -299,8 +306,8 @@ function render(){
 }
 function codeHits(raw){
   if(!cidx)return'';const qn=raw.replace(/\s/g,'').replace(/[‑–]/g,'-');
-  if(!/^[가-힣]{1,4}[A-Za-z](-\d{0,2}[a-z]?)?$/.test(qn)&&!/^[개워문주미테실]\d{1,3}$/.test(qn))return'';
-  const ql=qn.toLowerCase(),keys=Object.keys(cidx.codes).filter(k=>k.toLowerCase().startsWith(ql));if(!keys.length)return'';
+  if(!/^[가-힣]{1,4}[A-Za-z](-\d{0,2}[a-z]?)?$/.test(qn)&&!/^[개워문주미테실]\d{1,3}$/.test(qn)&&!/^(?:역에|물리|화학|화반|지시)-?[개워문주미테실]\d{1,3}$/.test(qn)&&!/^[A-Za-z]{2,12}-?[개워문주미테실]\d{1,3}[A-Ca-c]?$/.test(qn))return'';
+  const ql=qn.toLowerCase().replace(/-/g,''),keys=Object.keys(cidx.codes).filter(k=>k.toLowerCase().replace(/-/g,'').startsWith(ql));if(!keys.length)return'';
   const old=MODE==='art'&&$('optOld').checked,agg=new Map();
   for(const k of keys)for(const e of cidx.codes[k]){const rel=cidx.files[e[0]].p.replace(/^과학교재\//,'');const f=byRel.get(rel);if(!f||(!old&&f.old))continue;
     let a=agg.get(rel);if(!a){a={f,pg:new Set()};agg.set(rel,a)}e.slice(1).forEach(p=>a.pg.add(p))}
@@ -338,7 +345,7 @@ const docOpts=bytes=>MODE==='gh'?{data:bytes,cMapUrl:'lib/cmaps/',cMapPacked:tru
 function vmsg(t){$('pages').insertAdjacentHTML('afterbegin',`<div class="vmsg">${esc(t)}</div>`)}
 async function view(rel,pg){
   const f=byRel.get(rel);if(!f)return;closePv();vSet=setOf(rel);cur=f;goPg=pg||0;
-  $('vt').textContent=vSet?vSet.name:f.base;$('vs').textContent=f.n?f.n+'쪽':'';$('vseg').innerHTML=vSet?segBtns(vSet,rel):'';$('vseg').hidden=!vSet||vSet.all.length<2;
+  $('vt').textContent=vSet?vSet.name:f.base;if(MODE==='gh'){$('vdl').href=furl(f);$('vdl').download=f.name}else{$('vdl').removeAttribute('href')}$('vs').textContent=f.n?f.n+'쪽':'';$('vseg').innerHTML=vSet?segBtns(vSet,rel):'';$('vseg').hidden=!vSet||vSet.all.length<2;
   $('viewer').classList.add('on');document.body.style.overflow='hidden';$('vback').focus();
   if(MODE==='gh'&&!history.state?.v)history.pushState({v:1},'');
   $('pages').innerHTML='<div class="vmsg">불러오는 중…</div>';
@@ -371,6 +378,7 @@ async function load(){
 }
 document.addEventListener('click',e=>{
   const v=e.target.closest('[data-v]'),p=e.target.closest('[data-pv]'),s=e.target.closest('[data-s]'),k=e.target.closest('[data-k]'),kh=e.target.closest('[data-kh]');
+  const dl=e.target.closest('[data-dl]');if(dl){const f=byRel.get(dl.dataset.dl);if(f)dlArt(f);return}
   if(v){if($('viewer').classList.contains('on')&&!v.dataset.pg){goPg=0}view(v.dataset.v,v.dataset.pg?+v.dataset.pg:0);return}
   if(p){preview(p.dataset.pv);return}
   const clr=e.target.closest('[data-clr]');
@@ -392,6 +400,8 @@ document.addEventListener('change',e=>{const t=e.target,d=t.dataset;
 $('vback').onclick=()=>{if(MODE==='gh'&&history.state?.v)history.back();else closeV()};
 window.addEventListener('popstate',()=>{if($('viewer').classList.contains('on'))closeV()});
 $('vprint').onclick=()=>cur&&B.print(cur);
+$('vdl').onclick=e=>{if(MODE!=='gh'){e.preventDefault();cur&&dlArt(cur)}};
+async function dlArt(f){try{await files.download(f.path)}catch(e){}}
 $('zi').onclick=()=>setZoom(zoom+.25);$('zo').onclick=()=>setZoom(zoom-.25);
 document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if($('viewer').classList.contains('on'))$('vback').click();else if($('dim').classList.contains('on'))closePv()});
 let tm;$('q').addEventListener('input',()=>{clearTimeout(tm);tm=setTimeout(render,150)});
