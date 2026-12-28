@@ -209,7 +209,7 @@ async function readAll(p,onp){let off=0,size=Infinity,ch=[],rev=null;
   const b=new Uint8Array(off);let o=0;for(const c of ch){b.set(c,o);o+=c.length}return b}
 
 /* ── 세트 묶기 ── */
-const ANSRE=/_?(정답과채점기준|정답과풀이|정답과해설|정답해설|정답별책|선생님용정답|교사용_정답|교사용정답|선생님용|정답|해설|답지)/g;
+const ANSRE=/_?(정답과생각읽기|정답과채점기준|정답과풀이|정답과해설|정답해설|정답별책|선생님용정답|교사용_정답|교사용정답|선생님용|정답|해설|답지)/g;
 function gkey(f){return f.parts.slice(0,-1).filter(x=>x!=='_이전판').join('/')+'|'+f.base.replace(ANSRE,'').replace(/_?(본책|본권|학생용|교사용|시험지)/g,'').replace(/_\d+(쪽|면)/g,'').replace(/_+/g,'_').replace(/^_|_$/g,'')}
 function prep(list){
   const now=Date.now();
@@ -231,6 +231,15 @@ function group(fs){
   for(const k of ks){const g=m.get(k);if(!g||g.some(f=>!f.ans))continue;const [d,b0]=k.split('|'),b=b0,v=(b.match(VER)||[''])[0],stem=b.replace(VER,'');
     const c=ks.filter(k2=>k2!==k&&m.has(k2)&&k2.startsWith(d+'|')&&m.get(k2).every(f=>!f.ans)&&k2.split('|')[1].startsWith(stem+'_')&&k2.split('|')[1].endsWith(v)&&(k2.endsWith('|old')===k.endsWith('|old')));
     if(c.length===1){m.get(c[0]).push(...g);m.delete(k)}}
+  /* 판 번호가 달라도 같은 책의 답지 묶기: 답지 이름 낱말이 본책 이름 앞부분과 모두 같고, 그런 본책이 하나뿐이면 */
+  const tok=b=>b.replace(ANSRE,'').replace(/_v\d+(\.\d+)?.*$/i,'').replace(/_\d+(쪽|면)/g,'').split('_').filter(Boolean);
+  const groupsL=[...m.entries()];
+  for(const [k,g] of groupsL){if(!m.has(k)||g.some(f=>!f.ans))continue;const d=k.split('|')[0],old=k.endsWith('|old'),at=tok(g[0].base);if(!at.length)continue;
+    let best=[],bn=0;
+    for(const [k2,g2] of m){if(k2===k||!k2.startsWith(d+'|')||k2.endsWith('|old')!==old||g2.some(f=>f.ans)||!g2.length)continue;
+      const mt=tok(g2[0].base);let n=0;while(n<at.length&&n<mt.length&&at[n]===mt[n])n++;
+      if(n<at.length)continue;if(n>bn){bn=n;best=[k2]}else if(n===bn)best.push(k2)}
+    if(best.length===1){m.get(best[0]).push(...g);m.delete(k)}}
   return [...m.values()].map(g=>{g.sort((a,b)=>a.ans-b.ans||a.name.localeCompare(b.name,'ko'));const main=g.filter(f=>!f.ans),ans=g.filter(f=>f.ans),head=main[0]||ans[0];
     const code=g.find(x=>x.code);
     return {main,ans,head,all:g,sk:head.sk,kind:head.kind,old:head.old,name:nice(head.base),ver:(head.base.match(/_v\d+(\.\d+)?/i)||[''])[0].slice(1),
