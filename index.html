@@ -157,6 +157,8 @@ main{padding-bottom:60px}
 <script>
 {
 const MODE=/*MODE*/'gh';
+const UIV='6b58bd52e6';
+let quiet=false,lastSig='';
 const ROOT='과학교재',FH=ROOT+'/00_공통/파일함/';
 const SUBJ={'00':'공통','01':'중등 물리','02':'중등 화학','03':'중등 생명·지구','10':'통합과학','11':'수능 통합과학','12':'송원학원 특강','20':'물리학','21':'역학과 에너지','22':'전자기와 양자','30':'화학','31':'물질과 에너지','32':'화학 반응의 세계','40':'생명과학','41':'세포와 물질대사','42':'생물의 유전','50':'지구과학','51':'지구시스템과학','52':'행성우주과학','99':'수학(옮길 것)'};
 const KIND={'H_개념서':'개념서','W_워크북':'워크북','A_주간지':'주간지','N_N차테스트':'N차 · 누적 테스트','M_N차모의고사':'N차 모의고사','G_내신대비':'내신 대비','부록_문제지':'문제지','부록_미니암기노트':'미니암기노트','문제해부':'문제해부','테스트지':'테스트지','00_지침':'지침','지침':'지침'};
@@ -179,11 +181,11 @@ const B={
   async list(){
     if(MODE==='gh'){const r=await fetch('files.json',{cache:'no-cache'});if(!r.ok)throw 0;const j=await r.json();
       try{const c=await fetch('codes.json',{cache:'no-cache'});if(c.ok)cidx=await c.json()}catch(e){}
-      return {built:j.built,files:j.files.map(e=>({rel:e.rel,size:e.size,at:e.at,n:e.n||0,code:e.code,desc:e.desc,f:e.f,cv:e.cv}))}}
+      return {built:j.built,ui:j.ui,files:j.files.map(e=>({rel:e.rel,size:e.size,at:e.at,n:e.n||0,code:e.code,desc:e.desc,f:e.f,cv:e.cv}))}}
     files=window.claude?await claude.use('files'):null;
     if(!files)throw {code:'nofiles'};
     let root=ROOT;try{await files.list({path:ROOT})}catch(e){if(e&&e.code==='not_found')root=undefined;else throw e}
-    let ents=[],cursor;do{const r=await files.list({path:root,recursive:true,cursor});ents=ents.concat(r.entries);cursor=r.cursor;$('main').innerHTML=`<div class="state">교재 목록을 불러오는 중… ${ents.length}</div>`}while(cursor);
+    let ents=[],cursor;do{const r=await files.list({path:root,recursive:true,cursor});ents=ents.concat(r.entries);cursor=r.cursor;if(!quiet)$('main').innerHTML=`<div class="state">교재 목록을 불러오는 중… ${ents.length}</div>`}while(cursor);
     const s0=ents.find(e=>e.path.includes(ROOT+'/'));prefix=s0?s0.path.slice(0,s0.path.indexOf(ROOT+'/')):'';
     const J=async n=>{try{return JSON.parse(new TextDecoder().decode(await readAll(prefix+FH+n)))}catch(e){return null}};
     const [cov,tests,codes]=await Promise.all([J('표지목록.json'),J('시험지번호.json'),J('코드색인.json')]);
@@ -380,11 +382,16 @@ function setZoom(z){zoom=Math.max(.5,Math.min(2.5,Math.round(z*100)/100));store.
 /* ── 시작 ── */
 let byRel=new Map();
 async function load(){
-  try{const r=await B.list();all=prep(r.files);byRel=new Map(all.map(f=>[f.rel,f]));sets=group(all);
+  try{const r=await B.list();
+    /* 새 화면이 올라왔으면(깃헙판) 보고 있는 책이 없을 때 새 화면으로 바꾼다 */
+    if(MODE==='gh'&&r.ui&&UIV.indexOf('/*')<0&&r.ui!==UIV&&!cur&&!pvSet&&new URLSearchParams(location.search).get('v')!==r.ui){location.replace(location.pathname+'?v='+encodeURIComponent(r.ui));return}
+    const sig=(r.built||'')+'|'+r.files.map(f=>f.rel+':'+f.size).join(',');
+    if(quiet&&sig===lastSig)return;lastSig=sig;
+    all=prep(r.files);byRel=new Map(all.map(f=>[f.rel,f]));sets=group(all);
     const nb=sets.filter(s=>!s.old).length;
     $('foot').textContent=`최신판 ${nb}세트 · PDF ${all.filter(f=>!f.old).length}개`+(r.built?` · 목록 갱신 ${new Date(r.built).toLocaleDateString('ko-KR',{year:'numeric',month:'long',day:'numeric'})}`:'')+' · 에이치학원 자체 교재입니다. 외부 유출과 무단 복제·배포를 금합니다.';
-    render()}
-  catch(e){const c=e&&e.code;$('main').innerHTML=`<div class="state">${c==='nofiles'?'이 화면에서는 교재 파일을 읽을 수 없어요. claude.ai에 로그인해서 열어 주세요.':c==='not_granted'?'파일 읽기를 허락하지 않아 목록을 못 불러왔어요. 페이지를 다시 열면 다시 물어봐요.':'목록을 불러오지 못했어요. 잠시 뒤 다시 열어 주세요.'}</div>`}
+    if(quiet){const y=scrollY;render();scrollTo(0,y)}else render()}
+  catch(e){if(quiet)return;const c=e&&e.code;$('main').innerHTML=`<div class="state">${c==='nofiles'?'이 화면에서는 교재 파일을 읽을 수 없어요. claude.ai에 로그인해서 열어 주세요.':c==='not_granted'?'파일 읽기를 허락하지 않아 목록을 못 불러왔어요. 페이지를 다시 열면 다시 물어봐요.':'목록을 불러오지 못했어요. 잠시 뒤 다시 열어 주세요.'}</div>`}
 }
 document.addEventListener('click',e=>{
   const v=e.target.closest('[data-v]'),p=e.target.closest('[data-pv]'),s=e.target.closest('[data-s]'),k=e.target.closest('[data-k]'),kh=e.target.closest('[data-kh]');
@@ -417,6 +424,11 @@ document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;if($('viewer'
 let tm;$('q').addEventListener('input',()=>{clearTimeout(tm);tm=setTimeout(render,150)});
 $('optOld').addEventListener('change',()=>{store.set('fb2-old',$('optOld').checked);render()});
 load();
+/* 자동 새로고침: 화면을 보고 있을 때 몇 분마다, 그리고 다른 창에서 돌아올 때 목록을 다시 읽는다 */
+let busy=false,lastChk=Date.now();
+async function refresh(){if(busy||document.hidden)return;busy=true;lastChk=Date.now();quiet=true;try{await load()}finally{quiet=false;busy=false}}
+setInterval(refresh,MODE==='gh'?60000:180000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-lastChk>20000)refresh()});
 }
 </script>
 </body>
