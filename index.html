@@ -284,13 +284,14 @@ function chips(){
 function render(){
   chips();
   const raw=$('q').value.trim(),q=raw.toLowerCase().split(/\s+/).filter(Boolean);
-  let vs=visibleSets().filter(s=>q.length||pass(s));
+  let vs=visibleSets().filter(pass);const anySel=lvS.size||subjS.size||kindS.size;
   let h='';
   if(q.length){
     const sn=/^s\d{1,6}$/i.test(raw.replace(/\s/g,''));
-    const hit=sn?vs.filter(s=>s.code&&s.code.startsWith(raw.replace(/\s/g,'').toUpperCase())):vs.filter(s=>s.all.some(f=>q.every(w=>f.hay.includes(w)||f.hay2.includes(w))));
+    const match=arr=>sn?arr.filter(s=>s.code&&s.code.startsWith(raw.replace(/\s/g,'').toUpperCase())):arr.filter(s=>s.all.some(f=>q.every(w=>f.hay.includes(w)||f.hay2.includes(w))));
+    const hit=match(vs),outside=anySel?match(visibleSets()).length-hit.length:0;
     h+=codeHits(raw);
-    h+=`<section class="sec"><h2>찾은 교재 <small>${hit.length}세트</small></h2>`+(hit.length?`<div class="list">${hit.slice(0,300).map(s=>row(s,sn?[]:q,true)).join('')}</div>`:'<div class="state">찾는 교재가 없어요. 검색어를 줄이거나 과목·종류를 "전체"로 바꿔 보세요.</div>')+'</section>';
+    h+=`<section class="sec"><h2>찾은 교재 <small>${hit.length}세트${anySel?' · 고른 칸 안에서':''}</small></h2>`+(outside>0?`<p class="hint">고른 칸 밖에도 ${outside}세트가 더 있어요. <button class="clr" data-clr style="min-height:32px">모두 풀고 전체에서 찾기</button></p>`:'')+(hit.length?`<div class="list">${hit.slice(0,300).map(s=>row(s,sn?[]:q,true)).join('')}</div>`:'<div class="state">찾는 교재가 없어요. 검색어를 줄이거나 과목·종류를 "전체"로 바꿔 보세요.</div>')+'</section>';
   }else{
     const by={};for(const s of vs)((by[s.sk]=by[s.sk]||{})[s.kind]=by[s.sk][s.kind]||[]).push(s);
     for(const sk of Object.keys(by).sort()){const n=Object.values(by[sk]).reduce((a,x)=>a+x.length,0);
@@ -309,7 +310,7 @@ function codeHits(raw){
   if(!/^[가-힣]{1,4}[A-Za-z](-\d{0,2}[a-z]?)?$/.test(qn)&&!/^[개워문주미테실]\d{1,3}$/.test(qn)&&!/^(?:역에|물리|화학|화반|지시)-?[개워문주미테실]\d{1,3}$/.test(qn)&&!/^[A-Za-z]{2,12}-?[개워문주미테실]\d{1,3}[A-Ca-c]?$/.test(qn))return'';
   const ql=qn.toLowerCase().replace(/-/g,''),keys=Object.keys(cidx.codes).filter(k=>k.toLowerCase().replace(/-/g,'').startsWith(ql));if(!keys.length)return'';
   const old=MODE==='art'&&$('optOld').checked,agg=new Map();
-  for(const k of keys)for(const e of cidx.codes[k]){const rel=cidx.files[e[0]].p.replace(/^과학교재\//,'');const f=byRel.get(rel);if(!f||(!old&&f.old))continue;
+  for(const k of keys)for(const e of cidx.codes[k]){const rel=cidx.files[e[0]].p.replace(/^과학교재\//,'');const f=byRel.get(rel);if(!f||(!old&&f.old)||!pass(f))continue;
     let a=agg.get(rel);if(!a){a={f,pg:new Set()};agg.set(rel,a)}e.slice(1).forEach(p=>a.pg.add(p))}
   const arr=[...agg.values()].sort((a,b)=>a.f.sk.localeCompare(b.f.sk)||a.f.ans-b.f.ans||a.f.base.localeCompare(b.f.base,'ko',{numeric:true}));if(!arr.length)return'';
   return `<section class="hits"><h2>코드 ${esc(qn)} — 나오는 쪽</h2><p class="hint">${esc(keys.slice(0,8).join(' · '))}${keys.length>8?' 외 '+(keys.length-8)+'개':''} · 쪽 번호를 누르면 그 쪽이 열려요(PDF 쪽 순서).</p><div class="list">`+
